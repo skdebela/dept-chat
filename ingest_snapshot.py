@@ -11,6 +11,7 @@ async def main():
     vector_store = VectorStore()
     vector_store.add_documents(docs)
     print("Indexing complete.")
+    print(f"collection count: {vector_store.collection.count()}")
 
 
 if __name__ == "__main__":
