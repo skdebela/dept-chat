@@ -24,7 +24,6 @@ async def fetch_pms_snapshot() -> List[Dict]:
                 "type": "department_profile",
                 "id": str(dept_id),
                 "dept": {
-                    "id": str(dept_id),
                     "name": dept["department_name"],
                     "description": dept["department_description"],
                 },
@@ -47,11 +46,9 @@ async def fetch_pms_snapshot() -> List[Dict]:
             for pos in positions:
                 dept_profile["positions"].append(
                     {
-                        "id": str(pos["id"]),
                         "name": pos["position_name"],
                         "description": pos["position_description"],
                         "user": {
-                            "id": str(pos["user_id"]) if pos["user_id"] else "",
                             "full_name": f"{pos['first_name']} {pos['last_name']}"
                             if pos["user_id"]
                             else "",
@@ -71,7 +68,6 @@ async def fetch_pms_snapshot() -> List[Dict]:
             for ksi in ksis:
                 dept_profile["projects_ksis"].append(
                     {
-                        "id": str(ksi["id"]),
                         "name": ksi["ksi_name"],
                         "description": ksi["ksi_description"],
                         "status": ksi["status"],
@@ -96,7 +92,6 @@ async def fetch_pms_snapshot() -> List[Dict]:
             for ma in major_activities:
                 dept_profile["major_activities"].append(
                     {
-                        "id": str(ma["id"]),
                         "name": ma["major_activity_name"],
                         "description": ma["major_activity_description"],
                         "status": ma["status"],
@@ -115,12 +110,10 @@ async def fetch_pms_snapshot() -> List[Dict]:
                     "type": "ksi_profile",
                     "id": str(ksi["id"]),
                     "dept": {
-                        "id": str(dept_id),
                         "name": dept["department_name"],
                         "description": dept["department_description"],
                     },
                     "ksi": {
-                        "id": str(ksi["id"]),
                         "name": ksi["ksi_name"],
                         "description": ksi["ksi_description"],
                         "status": ksi["status"],
@@ -130,7 +123,7 @@ async def fetch_pms_snapshot() -> List[Dict]:
                     "contributors": [],
                 }
 
-                # Collect contributors from tasks linked through milestones → kpis → majora → tasks
+                # Collect contributors from tasks linked through milestones → kpis → major_activity → tasks
                 contributors = await conn.fetch(
                     """
                     SELECT DISTINCT p.id AS position_id, p.position_name, p.position_description,
@@ -149,13 +142,9 @@ async def fetch_pms_snapshot() -> List[Dict]:
                 for contrib in contributors:
                     ksi_profile["contributors"].append(
                         {
-                            "id": str(contrib["position_id"]),
                             "name": contrib["position_name"],
                             "description": contrib["position_description"],
                             "user": {
-                                "id": str(contrib["user_id"])
-                                if contrib["user_id"]
-                                else "",
                                 "full_name": f"{contrib['first_name']} {contrib['last_name']}"
                                 if contrib["user_id"]
                                 else "",
@@ -173,14 +162,12 @@ async def fetch_pms_snapshot() -> List[Dict]:
                     "type": "major_activity_profile",
                     "id": str(ma["id"]),
                     "owning_dept": {
-                        "id": str(dept_id),
                         "name": dept["department_name"],
                         "description": dept["department_description"],
                     },
                     "assigned_dept": None,
                     "ksi": None,
-                    "majora": {
-                        "id": str(ma["id"]),
+                    "major_activity": {
                         "name": ma["major_activity_name"],
                         "description": ma["major_activity_description"],
                         "status": ma["status"],
@@ -202,7 +189,6 @@ async def fetch_pms_snapshot() -> List[Dict]:
                 )
                 if assigned_dept:
                     majora_profile["assigned_dept"] = {
-                        "id": str(assigned_dept["id"]),
                         "name": assigned_dept["department_name"],
                         "description": assigned_dept["department_description"],
                     }
@@ -221,7 +207,6 @@ async def fetch_pms_snapshot() -> List[Dict]:
                 )
                 if ksi_row:
                     majora_profile["ksi"] = {
-                        "id": str(ksi_row["id"]),
                         "name": ksi_row["ksi_name"],
                         "description": ksi_row["ksi_description"],
                     }
@@ -241,13 +226,9 @@ async def fetch_pms_snapshot() -> List[Dict]:
                 for contrib in contributors:
                     majora_profile["contributors"].append(
                         {
-                            "id": str(contrib["position_id"]),
                             "name": contrib["position_name"],
                             "description": contrib["position_description"],
                             "user": {
-                                "id": str(contrib["user_id"])
-                                if contrib["user_id"]
-                                else "",
                                 "full_name": f"{contrib['first_name']} {contrib['last_name']}"
                                 if contrib["user_id"]
                                 else "",
@@ -286,31 +267,23 @@ async def fetch_pms_snapshot() -> List[Dict]:
                     "type": "task_profile",
                     "id": str(task["id"]),
                     "owning_dept": {
-                        "id": str(dept_id),
                         "name": dept["department_name"],
                         "description": dept["department_description"],
                     },
                     "assigned_dept": {
-                        "id": str(task["assigned_dept_id"])
-                        if task["assigned_dept_id"]
-                        else "",
                         "name": task["assigned_dept_name"]
                         if task["assigned_dept_name"]
                         else "",
-                        "description": "",
                     },
                     "ksi": {
-                        "id": str(task["ksi_id"]),
                         "name": task["ksi_name"],
                         "description": task["ksi_description"],
                     },
-                    "majora": {
-                        "id": str(task["ma_id"]),
+                    "major_activity": {
                         "name": task["major_activity_name"],
                         "description": task["major_activity_description"],
                     },
                     "task": {
-                        "id": str(task["id"]),
                         "name": task["task_name"],
                         "description": task["task_description"],
                         "status": task["status"],
@@ -318,13 +291,11 @@ async def fetch_pms_snapshot() -> List[Dict]:
                         "end_date": str(task["end_date"]),
                     },
                     "position": {
-                        "id": str(task["posn_id"]) if task["posn_id"] else "",
                         "name": task["position_name"] if task["posn_id"] else "",
                         "description": task["position_description"]
                         if task["posn_id"]
                         else "",
                         "user": {
-                            "id": str(task["user_id"]) if task["user_id"] else "",
                             "full_name": f"{task['first_name']} {task['last_name']}"
                             if task["user_id"]
                             else "",
