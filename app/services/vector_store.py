@@ -34,39 +34,22 @@ class VectorStore:
         self._lock = threading.Lock()
 
     def _doc_to_text(self, doc: dict) -> str:
-        parts = []
-        if doc.get("type"):
-            parts.append(f"TYPE: {doc['type']}")
-        if doc.get("name"):
-            parts.append(f"NAME: {doc['name']}")
-        if doc.get("description"):
-            parts.append(f"DESCRIPTION: {doc['description']}")
+        def extract_strings(obj):
+            texts = []
+            if isinstance(obj, str):
+                texts.append(obj)
+            elif isinstance(obj, dict):
+                for v in obj.values():
+                    texts.extend(extract_strings(v))
+            elif isinstance(obj, list):
+                for item in obj:
+                    texts.extend(extract_strings(item))
+            return texts
 
-        for key in (
-            "department_name",
-            "milestone_name",
-            "kpi_name",
-            "major_activity_name",
-            "task_name",
-            "position_name",
-            "user_full_name",
-            "status",
-        ):
-            if doc.get(key):
-                parts.append(f"{key.upper()}: {doc[key]}")
+        all_texts = extract_strings(doc)
+        return "\n".join(all_texts)
 
-        extras = {
-            k: v
-            for k, v in doc.items()
-            if k not in ("id", "type", "name", "description")
-        }
-        if extras:
-            extras_text = " | ".join(
-                f"{k}:{v}" for k, v in extras.items() if v is not None
-            )
-            parts.append(extras_text)
 
-        return " \n ".join(parts)
 
     def _embed_text(self, text: str):
         if self._embed_with == "openai":
@@ -79,17 +62,19 @@ class VectorStore:
             )
             return list(resp.embeddings[0].values)
 
-    def _flatten_metadata(self, doc: dict) -> dict:
-        allowed_types = (str, int, float, bool, type(None))
-        flattened = {}
+    def _flatten_metadata(self, doc: dict, parent_key="") -> dict:
+        flat = {}
         for k, v in doc.items():
-            if isinstance(v, allowed_types):
-                flattened[k] = v
+            key = f"{parent_key}_{k}" if parent_key else k
+            if isinstance(v, (str, int, float, bool, type(None))):
+                flat[key] = v
             elif isinstance(v, dict):
-                for nk, nv in v.items():
-                    if isinstance(nv, allowed_types):
-                        flattened[f"{k}_{nk}"] = nv
-        return flattened
+                flat.update(self._flatten_metadata(v, parent_key=key))
+            elif isinstance(v, list):
+                # convert list of dicts to JSON string for metadata
+                flat[key] = str(v)
+        return flat
+
 
     def add_documents(self, docs: list):
         ids, metadatas, documents_text, embeddings = [], [], [], []

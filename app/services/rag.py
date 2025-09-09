@@ -37,13 +37,12 @@ class RAG:
         results = await loop.run_in_executor(_executor, self.vs.query, query, n_results)
         return results
 
-    def _build_prompt(self, query: str, retrieved_docs: List[Dict]) -> str:
+    def _build_prompt(self, query: str, retrieved_docs: List[Dict], documents: List[str]) -> str:
         ctx_parts = []
-        for i, md in enumerate(retrieved_docs):
-            title = md.get("name") or f"{md.get('type', '')}:{md.get('id', '')}"
-            snippet = md.get("description") or ""
+        for i, (md, doc_text) in enumerate(zip(retrieved_docs, documents)):
+            title = md.get("dept_name") or f"{md.get('type', '')}:{md.get('id', '')}"
             ctx_parts.append(
-                f"Doc {i + 1} ({md.get('type')} - {title}):\n{snippet}\nmetadata: "
+                f"Doc {i + 1} ({md.get('type')} - {title}):\n{doc_text}\nmetadata: "
                 f"{ {k: v for k, v in md.items() if k != 'description'} }"
             )
         context_text = "\n\n---\n\n".join(ctx_parts)
@@ -54,12 +53,13 @@ class RAG:
         )
         return prompt
 
+
     async def answer(self, query: str, n_results: int = 6) -> str:
         results = await self._query_vectorstore(query, n_results)
-        metadatas = (
-            results.get("metadatas", [[]])[0] if results.get("metadatas") else []
-        )
-        prompt = self._build_prompt(query, metadatas)
+        metadatas = results.get("metadatas", [[]])[0] if results.get("metadatas") else []
+        documents = results.get("documents", [[]])[0] if results.get("documents") else []
+        prompt = self._build_prompt(query, metadatas, documents)
+
 
         if self.provider == "openai":
             loop = asyncio.get_event_loop()
