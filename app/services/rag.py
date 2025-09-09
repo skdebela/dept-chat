@@ -90,3 +90,6 @@ class RAG:
             "LLM not configured. This is a placeholder response. "
             "Provide OPENAI_API_KEY or GOOGLE_API_KEY for real responses."
         )
+
+
+rag = RAG()

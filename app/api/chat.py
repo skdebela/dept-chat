@@ -1,11 +1,9 @@
 from http.client import HTTPException
 from fastapi import APIRouter
 from pydantic import BaseModel
-from app.services.rag import RAG
+from app.services.rag import rag
 
 router = APIRouter()
-rag = RAG()
-
 
 class ChatRequest(BaseModel):
     query: str
