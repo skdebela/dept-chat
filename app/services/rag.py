@@ -37,7 +37,13 @@ class RAG:
         results = await loop.run_in_executor(_executor, self.vs.query, query, n_results)
         return results
 
-    def _build_prompt(self, query: str, retrieved_docs: List[Dict], documents: List[str]) -> str:
+    def _build_prompt(
+        self,
+        query: str,
+        history: List[Dict],
+        retrieved_docs: List[Dict],
+        documents: List[str],
+    ) -> str:
         ctx_parts = []
         for i, (md, doc_text) in enumerate(zip(retrieved_docs, documents)):
             title = md.get("dept_name") or f"{md.get('type', '')}:{md.get('id', '')}"
@@ -46,20 +52,28 @@ class RAG:
                 f"{ {k: v for k, v in md.items() if k != 'description'} }"
             )
         context_text = "\n\n---\n\n".join(ctx_parts)
+
+        # Build conversation history text
+        history_text = ""
+        if history:
+            history_text = "\n".join([f"{m['role']}: {m['content']}" for m in history])
+            history_text += "\n\n"  # Separate history from current context
+
+        # Final prompt
         prompt = (
             "You are an internal company assistant. Use ONLY the context below to answer the user's question. "
             "If the answer is not in the context, say you don't have that information. Be concise.\n\n"
-            f"CONTEXT:\n{context_text}\n\nQUESTION:\n{query}\n\nANSWER:"
+            f"{history_text}"  # Session-level history first
+            f"CONTEXT:\n{context_text}\n\n"
+            f"QUESTION:\n{query}\n\nANSWER:"
         )
         return prompt
 
-
-    async def answer(self, query: str, n_results: int = 6) -> str:
+    async def answer(self, query: str, history: List[Dict], n_results: int = 6) -> str:
         results = await self._query_vectorstore(query, n_results)
-        metadatas = results.get("metadatas", [[]])[0] if results.get("metadatas") else []
-        documents = results.get("documents", [[]])[0] if results.get("documents") else []
-        prompt = self._build_prompt(query, metadatas, documents)
-
+        metadatas = (results.get("metadatas", [[]])[0] if results.get("metadatas") else [])
+        documents = ( results.get("documents", [[]])[0] if results.get("documents") else [])
+        prompt = self._build_prompt(query, history, metadatas, documents)
 
         if self.provider == "openai":
             loop = asyncio.get_event_loop()

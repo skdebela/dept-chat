@@ -1,11 +1,10 @@
 import streamlit as st
 import asyncio
-from app.services.rag import rag  # <-- import your rag instance
-from app.config import settings
+from app.services.rag import rag  # your RAG instance
 
 st.set_page_config(page_title="PMS Assistant", page_icon="🤖", layout="wide")
 
-# Chat history in Streamlit session state
+# Initialize chat history
 if "messages" not in st.session_state:
     st.session_state.messages = [
         {
@@ -17,35 +16,34 @@ if "messages" not in st.session_state:
 # Sidebar
 with st.sidebar:
     st.title("⚙️ Settings")
-    st.write("Demo RAG MVP")
+    st.write("Demo RAG MVP with history")
     n_results = st.slider("Number of retrieved results", 1, 10, 5)
 
-# Chat display
-st.title("Departmental Chatbot")
+# Display chat history
+st.title("💬 Departmental Chatbot")
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
 # Input box
 if prompt := st.chat_input("Ask a question about PMS data..."):
-    # User message
+    # Add user message to session
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # Assistant response
+    # Generate assistant response
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
             try:
-                # Since rag.answer is async, wrap it
+                # Pass the full chat history to RAG
                 async def get_answer():
-                    return await rag.answer(prompt, n_results)
+                    return await rag.answer(
+                        prompt, st.session_state.messages, n_results=n_results
+                    )
 
                 answer = asyncio.run(get_answer())
-
-                response_text = (
-                    answer if answer else "I don’t have that information yet."
-                )
+                response_text = answer or "I don’t have that information yet."
             except Exception as e:
                 response_text = f"⚠️ Error: {e}"
 
