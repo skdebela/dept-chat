@@ -11,3 +11,7 @@ wheels/
 .venv
 
 vector_db
+vector_db.*
+
+.idea
+.vscode
